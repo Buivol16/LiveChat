@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import pl.denys.configuration.context.CorrelationIdContextHolder;
+import pl.denys.dto.avatar.AvatarUploadDTO;
 import pl.denys.event.AvatarChatUploadEvent;
 import pl.denys.event.AvatarUploadEvent;
 import pl.denys.model.UserEntity;
@@ -21,7 +23,10 @@ import javax.imageio.ImageIO;
 import javax.imageio.ImageWriteParam;
 import javax.imageio.stream.FileImageOutputStream;
 import java.awt.*;
+import java.awt.geom.AffineTransform;
+import java.awt.image.AffineTransformOp;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.sql.Timestamp;
@@ -38,13 +43,14 @@ public class AvatarService {
     private final ChatService chatService;
     private final AvatarRepository repository;
 
-    public ResponseEntity uploadUserAvatar(MultipartFile file) {
+    public ResponseEntity uploadUserAvatar(AvatarUploadDTO avatarUploadDTO) {
         log.info("Uploading avatar");
         var imageFileName = UUID.randomUUID() + ".jpg";
         var outputFile = new File(imageFileName);
-        compressImageFile(file, outputFile);
+        compressAndPositionImageFile(avatarUploadDTO.getPositionX(), avatarUploadDTO.getPositionY(), avatarUploadDTO.getScaleX(), avatarUploadDTO.getScaleY(), avatarUploadDTO.getImgBytes(), outputFile);
         var userId = AuthenticationContextHolderHelper.getAuthentication().getName();
-        streamBridge.send("avatar-upload-out-0", new AvatarUploadEvent(userId, imageFileName, Timestamp.from(Clock.systemUTC().instant())));
+        var correlationId = CorrelationIdContextHolder.getCorrelationId();
+        streamBridge.send("avatar-upload-out-0", new AvatarUploadEvent(userId, imageFileName, correlationId, Timestamp.from(Clock.systemUTC().instant())));
         return ResponseEntity.ok().build();
     }
 
@@ -52,7 +58,8 @@ public class AvatarService {
         log.info("Uploading avatar to assign to chat {}", chatId);
         var imageFileName = UUID.randomUUID() + ".jpg";
         var outputFile = new File(imageFileName);
-        compressImageFile(file, outputFile);
+        //todo fit scaling and position parameters to method for public chat avatar uploading
+//        compressAndPositionImageFile(file, outputFile);
         var userId = AuthenticationContextHolderHelper.getAuthentication().getName();
         if (chatService.isUserIdAuthorizedToAssignChatAvatar(userId, chatId)) {
             streamBridge.send("avatar-upload-out-0", new AvatarChatUploadEvent(chatId, imageFileName, Timestamp.from(Clock.systemUTC().instant())));
@@ -119,12 +126,12 @@ public class AvatarService {
         }
     }
 
-    private static void compressImageFile(MultipartFile file, File outputFile) {
+    private static void compressAndPositionImageFile(Float positionX, Float positionY, Float scaleX, Float scaleY, byte[] file, File outputFile) {
         try (var outputStream = ImageIO.createImageOutputStream(outputFile)) {
 
-            var bufferedImage = ImageIO.read(file.getInputStream());
+            var bufferedImage = ImageIO.read(new ByteArrayInputStream(file));
 
-            bufferedImage = resizeImage(bufferedImage);
+            bufferedImage = resizeAndPositionImage(bufferedImage, positionX, positionY, scaleX, scaleY);
 
             var writerIterator = ImageIO.getImageWritersByFormatName("jpg");
             var imageWriter = writerIterator.next();
@@ -146,10 +153,28 @@ public class AvatarService {
         }
     }
 
-    private static BufferedImage resizeImage(BufferedImage bufferedImage) {
-        Image resultingImage = bufferedImage.getScaledInstance(256, 256, Image.SCALE_SMOOTH);
-        var outputImage = new BufferedImage(256, 256, BufferedImage.TYPE_INT_RGB);
-        outputImage.getGraphics().drawImage(resultingImage, 0, 0, null);
+    private static BufferedImage resizeAndPositionImage(BufferedImage bufferedImage, Float positionX, Float positionY, Float scaleX, Float scaleY) {
+        var imgHeight = bufferedImage.getHeight();
+        var imgWidth = bufferedImage.getWidth();
+        var imgSize = 0;
+
+        if (imgWidth < imgHeight) {
+            imgSize = (imgWidth / 64) * 64;
+        } else {
+            imgSize = (imgHeight / 64) * 64;
+        }
+
+        Image resultingImage = bufferedImage.getScaledInstance(imgSize, imgSize, Image.SCALE_SMOOTH);
+        var outputImage = new BufferedImage(imgSize, imgSize, BufferedImage.TYPE_INT_RGB);
+        var positionAndScaleTransform = new AffineTransform();
+        positionAndScaleTransform.scale(scaleX, scaleY);
+        positionAndScaleTransform.translate(-positionX, -positionY);
+        var toCenterAt = new AffineTransform();
+        toCenterAt.concatenate(positionAndScaleTransform);
+
+        var outputImageGraphics = (Graphics2D) outputImage.getGraphics();
+        outputImageGraphics.transform(toCenterAt);
+        outputImageGraphics.drawImage(resultingImage, 0, 0, null);
         return outputImage;
     }
 
@@ -157,7 +182,7 @@ public class AvatarService {
         return repository.findAllPrivateChatAvatarsByUserIdAndPrivateChatId(userId, chatIds);
     }
 
-    public List<Avatar> findPublicChatAvatarsWhereUserIdIsMember(String userId){
+    public List<Avatar> findPublicChatAvatarsWhereUserIdIsMember(String userId) {
         return repository.findAllPublicChatAvatarsWhereUserIdIsMember(userId);
     }
 

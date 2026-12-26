@@ -20,6 +20,7 @@ spring:
                   - "http://192.168.100.4:4200"
                   - "https://192.168.100.4:4200"
                   - "capacitor://localhost"
+                  - "http://localhost:4300"
 
                 allowedMethods:
                   - GET

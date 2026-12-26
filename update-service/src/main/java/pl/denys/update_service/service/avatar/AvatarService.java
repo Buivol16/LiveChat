@@ -18,7 +18,7 @@ public class AvatarService {
     private final AvatarRepository avatarRepository;
 
     @Transactional
-    public void handleAvatarUpload(AvatarUploadEvent event){
+    public void handleAvatarUpload(AvatarUploadEvent event) throws Exception{
         log.info("Handling avatar upload via service layer: {}", event);
         var avatar = new Avatar();
         log.debug("Setting userId");
@@ -28,6 +28,7 @@ public class AvatarService {
         log.debug("Setting avatar image fileName");
         avatar.setFileName(event.getImageFileName());
         avatar.setUsing(true);
+        avatar.setUploadedAt(event.getUploadedAt());
         log.debug("Saving new avatar to database");
         try{
             setUnusedStatusForAvatarsByUserIdAndSave(avatar);
@@ -35,6 +36,7 @@ public class AvatarService {
         }catch (Exception e){
             log.error("Error while saving avatar: {}", e);
             e.printStackTrace();
+            throw(e);
         }
     }
 

@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
+import pl.denys.notification_service.event.avatar.AvatarChangedEvent;
 import pl.denys.notification_service.event.chat.ChatCreatedEvent;
 import pl.denys.notification_service.event.message.MessageReadEvent;
 import pl.denys.notification_service.event.userjoin.UserJoinEvent;
@@ -58,6 +59,18 @@ public class NotificationConsumer {
         };
     }
 
+    @Bean("avatar_change_event")
+    public Consumer<AvatarChangedEvent> avatarChangeEventConsumer() {
+        return event -> {
+            try {
+                handleAvatarChangedEvent(event);
+            } catch (Exception e) {
+                log.error("Error while sending avatar change event {}", e.getMessage());
+                e.printStackTrace();
+            }
+        };
+    }
+
     private void handleChatCreatedEvent(ChatCreatedEvent chatCreatedEvent) {
         var chatName = chatCreatedEvent.getChat().getName();
         var user = chatCreatedEvent.getChat().getCreator();
@@ -90,5 +103,11 @@ public class NotificationConsumer {
 
             messagingTemplate.convertAndSendToUser(user, "/topic/user/joins", copy);
         });
+    }
+
+    private void handleAvatarChangedEvent(AvatarChangedEvent event) {
+        log.info("Sending user avatar changed event to specific user {} with correlation id {}", event.getUserId(), event.getCorrelationId());
+
+        messagingTemplate.convertAndSendToUser(event.getUserId(), "/topic/avatar/change", event);
     }
 }

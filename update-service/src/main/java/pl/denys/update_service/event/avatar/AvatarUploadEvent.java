@@ -13,5 +13,6 @@ import java.sql.Timestamp;
 public class AvatarUploadEvent implements Serializable {
     private String userId;
     private String imageFileName;
+    private String correlationId;
     private Timestamp uploadedAt;
 }

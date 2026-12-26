@@ -2,6 +2,7 @@ package pl.denys.update_service.consumer.avatar;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cloud.stream.function.StreamBridge;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 import pl.denys.update_service.event.avatar.AvatarChatUploadEvent;
@@ -15,19 +16,25 @@ import java.util.function.Consumer;
 @RequiredArgsConstructor
 public class AvatarUploadConsumer {
     private final AvatarService avatarService;
+    private final StreamBridge streamBridge;
 
     @Bean(name = "avatar-upload")
-    public Consumer<AvatarUploadEvent> avatarUpload(){
+    public Consumer<AvatarUploadEvent> avatarUpload() {
         return event -> {
             if (event.getUserId() == null) return;
             log.info("Avatar Upload Event for user: {}", event);
-            avatarService.handleAvatarUpload(event);
+            try {
+                avatarService.handleAvatarUpload(event);
+                streamBridge.send("avatar_change", event);
+            } catch (Exception e) {
+
+            }
             log.info("Avatar Upload Event for user Complete");
         };
     }
 
     @Bean(name = "avatar-chat-upload")
-    public Consumer<AvatarChatUploadEvent> avatarChatUpload(){
+    public Consumer<AvatarChatUploadEvent> avatarChatUpload() {
         return event -> {
             if (event.getChatId() == null) return;
             log.info("Avatar Upload Event for chat: {}", event);

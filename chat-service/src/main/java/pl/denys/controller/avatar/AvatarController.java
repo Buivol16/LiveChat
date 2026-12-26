@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import pl.denys.dto.avatar.AvatarUploadDTO;
 import pl.denys.service.avatar.AvatarService;
 
 @RestController
@@ -20,8 +21,8 @@ public class AvatarController {
     private final AvatarService avatarService;
 
     @PostMapping("/upload")
-    public ResponseEntity uploadUserAvatar(@RequestBody MultipartFile file){
-        return avatarService.uploadUserAvatar(file);
+    public ResponseEntity uploadUserAvatar(@RequestBody AvatarUploadDTO avatarUploadDTO){
+        return avatarService.uploadUserAvatar(avatarUploadDTO);
     }
 
     @GetMapping(produces = {MediaType.IMAGE_JPEG_VALUE})
