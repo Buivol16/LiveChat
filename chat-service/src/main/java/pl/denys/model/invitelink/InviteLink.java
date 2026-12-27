@@ -20,6 +20,6 @@ public class InviteLink {
     @Id
     private String uuid;
     @ManyToOne
-    @JoinColumn(name = "chat_id")
+    @JoinColumn(name = "chat_id", nullable = false)
     private Chat chat;
 }
