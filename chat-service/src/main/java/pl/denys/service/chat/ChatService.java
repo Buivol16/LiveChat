@@ -77,7 +77,7 @@ public class ChatService {
     public List<PrivateChatDTO> getAllPrivateByCreatorIdOrPartnerId() {
         var userId = AuthenticationContextHolderHelper.getAuthentication().getName();
         log.debug("Getting all private chats with correlation id: {}", userId);
-        var privateChats = privateChatRepository.findAllByCreatorIdOrPartnerId(new UserEntity(userId, null, null));
+        var privateChats = privateChatRepository.findAllByCreatorIdOrPartnerId(new UserEntity(userId));
         log.debug("Private chats found: {}", privateChats);
         var chatIds = privateChats.stream().map(PrivateChat::getId).toList();
         log.debug("Trying to find image filenames by requestUserId: {} and chatId: {}", userId, chatIds);

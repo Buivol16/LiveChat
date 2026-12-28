@@ -24,7 +24,6 @@ import javax.imageio.ImageWriteParam;
 import javax.imageio.stream.FileImageOutputStream;
 import java.awt.*;
 import java.awt.geom.AffineTransform;
-import java.awt.image.AffineTransformOp;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -71,7 +70,7 @@ public class AvatarService {
 
     public ResponseEntity getUserAvatarImage() {
         var userId = AuthenticationContextHolderHelper.getAuthentication().getName();
-        var user = new UserEntity(userId, null, null);
+        var user = new UserEntity(userId);
         log.info("Getting avatar by userId {}", userId);
         var avatar = repository.findByUserAndIsUsingTrue(user);
         log.info("Avatar has been found successfully for userId {}", avatar);
