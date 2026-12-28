@@ -10,6 +10,7 @@
 *.iws
 *.iml
 *.ipr
+*.jpg
 .idea
 
 ### Eclipse ###
@@ -36,3 +37,4 @@ build/
 
 ### Mac OS ###
 .DS_Store
+postgres_data/
