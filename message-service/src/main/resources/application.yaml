@@ -1,0 +1,34 @@
+spring:
+  application:
+    name: message-service
+  config:
+    import: configserver:http://localhost:8888
+  cloud:
+    stream:
+      kafka:
+        binder:
+          autoCreateTopics: false
+      bindings:
+        message-created-out-0:
+          destination: message_create
+        message-read-out-0:
+          destination: message_read
+    kafka:
+      binder:
+        brokers: "localhost:9092"
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://192.168.100.4:8443/realms/livechat
+          jwk-set-uri: http://localhost:6060/realms/livechat/protocol/openid-connect/certs
+
+server:
+  port: 8083
+
+eureka:
+  instance:
+    preferIpAddress: true
+  client:
+    registerWithEureka: true
+    fetchRegistry: true

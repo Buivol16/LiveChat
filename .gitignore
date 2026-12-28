@@ -10,6 +10,8 @@
 *.iws
 *.iml
 *.ipr
+*.jpg
+.idea
 
 ### Eclipse ###
 .apt_generated
@@ -35,3 +37,4 @@ build/
 
 ### Mac OS ###
 .DS_Store
+postgres_data/
